@@ -1,6 +1,6 @@
 #### 🚀 Real-Time Screen Sharing with AI: Interactive Visual Conversations Using Google Vertex AI
 
-This is a real-time screen sharing app that uses Google’s Vertex AI Multimodal Live API. Share your screen and ask questions about what’s on it. The AI sees your screen and responds with audio and text.
+This is a real-time screen sharing app that uses Google’s Vertex AI Multimodal Live API. Share your screen and ask questions about what’s on it. The AI sees your screen and responds with audio.
 
 
 #### 👉 Links & Resources
