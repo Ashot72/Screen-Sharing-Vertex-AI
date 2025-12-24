@@ -31,7 +31,8 @@ npm start
 
 # The app will be available at http://localhost:3000
 ```
-🛠 Debugging in VS Code
-Open the Run view (View → Run or Ctrl+Shift+D) to access the debug configuration
+#### 🛠 Debugging in VS Code
+
+- Open the **Run** view (`View → Run` or `Ctrl+Shift+D`) to access the debug configuration
 
 📺 **Video:** [Watch on YouTube](https://youtu.be/kiYPVi3O1FA)
