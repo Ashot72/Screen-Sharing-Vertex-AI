@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Vertex AI Live - Real-time Multimodal Interaction</title>
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family:
+                    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu,
+                    Cantarell, sans-serif;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                min-height: 100vh;
+                padding: 20px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .container {
+                max-width: 1200px;
+                width: 100%;
+                background: white;
+                border-radius: 20px;
+                box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+                height: calc(100vh - 40px);
+            }
+
+            .header {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 30px;
+                text-align: center;
+            }
+
+            .header h1 {
+                font-size: 2.5em;
+                margin-bottom: 10px;
+            }
+
+            .header p {
+                opacity: 0.9;
+                font-size: 1.1em;
+            }
+
+            .content {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                padding: 20px;
+                overflow: hidden;
+            }
+
+            .video-section {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                background: #000;
+                border-radius: 15px;
+                position: relative;
+                min-height: 400px;
+                margin-bottom: 20px;
+            }
+
+            .video-container {
+                width: 100%;
+                height: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                position: relative;
+            }
+
+            #videoElement {
+                max-width: 100%;
+                max-height: 100%;
+                border-radius: 10px;
+                display: block;
+                margin: 0 auto;
+            }
+
+            .video-placeholder {
+                color: #999;
+                font-size: 1.2em;
+                text-align: center;
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                margin: 0;
+            }
+
+            .controls {
+                display: flex;
+                gap: 15px;
+                justify-content: center;
+                margin-bottom: 20px;
+                flex-wrap: wrap;
+            }
+
+            .btn {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                border: none;
+                padding: 15px 40px;
+                font-size: 1.1em;
+                border-radius: 10px;
+                cursor: pointer;
+                transition:
+                    transform 0.2s,
+                    box-shadow 0.2s;
+                font-weight: 600;
+            }
+
+            .btn:hover:not(:disabled) {
+                transform: translateY(-2px);
+                box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+            }
+
+            .btn:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+                transform: none;
+            }
+
+            .btn-danger {
+                background: linear-gradient(135deg, #f5576c 0%, #f093fb 100%);
+            }
+
+            .btn-success {
+                background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            }
+
+            .status {
+                text-align: center;
+                padding: 15px;
+                border-radius: 10px;
+                margin-bottom: 20px;
+                font-weight: 500;
+            }
+
+            .status.connected {
+                background: #d4edda;
+                color: #155724;
+                border: 1px solid #c3e6cb;
+            }
+
+            .status.disconnected {
+                background: #f8d7da;
+                color: #721c24;
+                border: 1px solid #f5c6cb;
+            }
+
+            .status.connecting {
+                background: #fff3cd;
+                color: #856404;
+                border: 1px solid #ffeaa7;
+            }
+
+            .conversation {
+                flex: 1;
+                background: #f8f9fa;
+                border-radius: 15px;
+                padding: 20px;
+                overflow-y: auto;
+                max-height: 300px;
+                margin-bottom: 20px;
+            }
+
+            .conversation::-webkit-scrollbar {
+                width: 8px;
+            }
+
+            .conversation::-webkit-scrollbar-track {
+                background: #f1f1f1;
+                border-radius: 10px;
+            }
+
+            .conversation::-webkit-scrollbar-thumb {
+                background: #667eea;
+                border-radius: 10px;
+            }
+
+            .message {
+                margin-bottom: 15px;
+                padding: 12px 15px;
+                border-radius: 10px;
+                max-width: 80%;
+                word-wrap: break-word;
+            }
+
+            .message.user {
+                background: #e3f2fd;
+                color: #1976d2;
+                margin-left: auto;
+                text-align: right;
+            }
+
+            .message.assistant {
+                background: #f3e5f5;
+                color: #7b1fa2;
+            }
+
+            .message.system {
+                background: #fff3e0;
+                color: #e65100;
+                font-style: italic;
+                max-width: 100%;
+                text-align: center;
+            }
+
+            .error {
+                background: #fee;
+                color: #c33;
+                padding: 15px;
+                border-radius: 10px;
+                margin-bottom: 20px;
+                border-left: 4px solid #c33;
+            }
+
+            .hidden {
+                display: none;
+            }
+
+            .loading {
+                text-align: center;
+                padding: 20px;
+                color: #667eea;
+            }
+
+            .spinner {
+                border: 4px solid #f3f3f3;
+                border-top: 4px solid #667eea;
+                border-radius: 50%;
+                width: 40px;
+                height: 40px;
+                animation: spin 1s linear infinite;
+                margin: 10px auto;
+            }
+
+            @keyframes spin {
+                0% {
+                    transform: rotate(0deg);
+                }
+                100% {
+                    transform: rotate(360deg);
+                }
+            }
+
+            .connection-indicator {
+                display: inline-block;
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                margin-right: 8px;
+            }
+
+            .connection-indicator.connected {
+                background: #28a745;
+                box-shadow: 0 0 8px #28a745;
+            }
+
+            .connection-indicator.disconnected {
+                background: #dc3545;
+            }
+
+            .connection-indicator.connecting {
+                background: #ffc107;
+                animation: pulse 1.5s infinite;
+            }
+
+            @keyframes pulse {
+                0%,
+                100% {
+                    opacity: 1;
+                }
+                50% {
+                    opacity: 0.5;
+                }
+            }
+
+            @media (max-width: 768px) {
+                .container {
+                    height: 100vh;
+                    border-radius: 0;
+                }
+
+                .header h1 {
+                    font-size: 1.8em;
+                }
+
+                .controls {
+                    flex-direction: column;
+                }
+
+                .btn {
+                    width: 100%;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h1>🖥️ Vertex AI Live</h1>
+                <p>Real-time multimodal interaction - Share your screen and ask questions!</p>
+            </div>
+
+            <div class="content">
+                <div id="status" class="status disconnected">
+                    <span class="connection-indicator disconnected"></span>
+                    <span id="statusText">Disconnected</span>
+                </div>
+
+                <div id="error" class="error hidden"></div>
+
+                <div class="video-section">
+                    <div class="video-container">
+                        <video id="videoElement" autoplay playsinline></video>
+                        <div id="videoPlaceholder" class="video-placeholder">
+                            Screen share will appear here
+                </div>
+            </div>
+        </div>
+
+                <div class="controls">
+                    <button id="startScreenShareBtn" class="btn btn-success">🖥️ Start Screen Sharing</button>
+                    <button id="connectBtn" class="btn" disabled>🔌 Connect to AI</button>
+                    <button id="disconnectBtn" class="btn btn-danger" disabled>
+                        ❌ Disconnect
+                    </button>
+        </div>
+
+                <div class="conversation" id="conversation">
+                    <div class="message system">
+                        Welcome! Start screen sharing and connect to begin interacting with the AI.
+            </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // ============================================================================
+            // Constants & Configuration
+            // ============================================================================
+            const WS_URL = `ws://${window.location.host}/ws`;
+            // According to Vertex AI Live API docs: Video should be sent at 1 FPS (1 frame per second)
+            const VIDEO_FPS = 1; // Send 1 frame per second as per API specification
+            const FRAME_INTERVAL = 1000 / VIDEO_FPS; // 1000ms = 1 second
+
+            // ============================================================================
+            // State Management
+            // ============================================================================
+            const state = {
+                hasSentFirstVideoFrame: false, // Track if we've sent the first video frame (for multimodal sessions)
+                ws: null,
+                videoStream: null,
+                audioStream: null,
+                isConnected: false,
+                isScreenSharingActive: false,
+                frameCaptureInterval: null,
+                audioContext: null,
+                audioQueue: [],
+                isPlayingAudio: false,
+                currentAudioSource: null,
+                audioProcessor: null,
+            };
+
+            // ============================================================================
+            // DOM Elements
+            // ============================================================================
+            const elements = {
+                videoElement: document.getElementById('videoElement'),
+                videoPlaceholder: document.getElementById('videoPlaceholder'),
+                startScreenShareBtn: document.getElementById('startScreenShareBtn'),
+                connectBtn: document.getElementById('connectBtn'),
+                disconnectBtn: document.getElementById('disconnectBtn'),
+                status: document.getElementById('status'),
+                statusText: document.getElementById('statusText'),
+                error: document.getElementById('error'),
+                conversation: document.getElementById('conversation'),
+            };
+
+            // ============================================================================
+            // Utility Functions
+            // ============================================================================
+            const utils = {
+                showError(message) {
+                    elements.error.textContent = message;
+                    elements.error.classList.remove('hidden');
+                },
+
+                hideError() {
+                    elements.error.classList.add('hidden');
+                },
+
+                addMessage(text, type = 'assistant') {
+                    const messageDiv = document.createElement('div');
+                    messageDiv.className = `message ${type}`;
+                    messageDiv.textContent = text;
+                    elements.conversation.appendChild(messageDiv);
+                    elements.conversation.scrollTop = elements.conversation.scrollHeight;
+                },
+
+                updateStatus(text, className) {
+                    elements.statusText.textContent = text;
+                    elements.status.className = `status ${className}`;
+                    const indicator = elements.status.querySelector('.connection-indicator');
+                    if (indicator) {
+                        indicator.className = `connection-indicator ${className}`;
+                    }
+                },
+
+                captureFrame() {
+                    if (!state.isScreenSharingActive || !elements.videoElement.videoWidth) {
+                        return null;
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    // According to docs: Optimal resolution is 768x768 at 1 FPS
+                    // Resize to max 768x768 while maintaining aspect ratio
+                    const maxSize = 768;
+                    let width = elements.videoElement.videoWidth;
+                    let height = elements.videoElement.videoHeight;
+
+                    // Calculate aspect ratio and resize if needed
+                    if (width > maxSize || height > maxSize) {
+                        const aspectRatio = width / height;
+                        if (width > height) {
+                            width = maxSize;
+                            height = Math.round(maxSize / aspectRatio);
+                        } else {
+                            height = maxSize;
+                            width = Math.round(maxSize * aspectRatio);
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(elements.videoElement, 0, 0, width, height);
+                    return canvas.toDataURL('image/jpeg', 0.8).split(',')[1]; // Get base64 without data URL prefix
+                },
+            };
+
+            // ============================================================================
+            // Screen Sharing Management
+            // ============================================================================
+            const screenShare = {
+                async start() {
+                    try {
+                        // Request screen sharing for video
+                        const screenStream = await navigator.mediaDevices.getDisplayMedia({
+                            video: {
+                                displaySurface: 'monitor', // or 'window', 'browser', 'application'
+                                width: { ideal: 1920 },
+                                height: { ideal: 1080 }
+                            },
+                            audio: false // We'll use microphone separately
+                        });
+
+                        // Request microphone audio separately
+                        const audioStream = await navigator.mediaDevices.getUserMedia({
+                            audio: {
+                                sampleRate: 16000,
+                                channelCount: 1,
+                                echoCancellation: true,
+                                noiseSuppression: true,
+                            },
+                        });
+
+                        state.videoStream = screenStream;
+                        state.audioStream = audioStream;
+                        elements.videoElement.srcObject = screenStream;
+                        elements.videoPlaceholder.classList.add('hidden');
+                        state.isScreenSharingActive = true;
+
+                        // Start audio capture for Live API (using microphone stream)
+                        screenShare.startAudioCapture(audioStream);
+
+                        // Handle screen share ending
+                        screenStream.getVideoTracks()[0].addEventListener('ended', () => {
+                            screenShare.stop();
+                        });
+
+                        // Update button text and enable it for stopping
+                        elements.startScreenShareBtn.textContent = '🛑 Stop Screen Sharing';
+                        elements.startScreenShareBtn.disabled = false;
+                        elements.connectBtn.disabled = false;
+                        utils.hideError();
+                    } catch (error) {
+                        let errorMessage = 'Failed to access screen/microphone. ';
+                        
+                        if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+                            errorMessage += 'Permission was denied. Please allow screen sharing and microphone access in your browser settings and refresh the page.';
+                        } else if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
+                            errorMessage += 'No screen/microphone found. Please ensure you have a screen to share and a microphone connected.';
+                        } else if (error.name === 'NotReadableError' || error.name === 'TrackStartError') {
+                            errorMessage += 'Screen/microphone is being used by another application.';
+                        } else {
+                            errorMessage += 'Please ensure you have granted permissions for screen sharing and microphone access.';
+                        }
+                        
+                        utils.showError(errorMessage);
+                    }
+                },
+
+                startAudioCapture(stream) {
+                    try {
+                        // Create AudioContext for processing audio
+                        const audioContext = new (window.AudioContext || window.webkitAudioContext)(
+                            {
+                                sampleRate: 16000,
+                            }
+                        );
+
+                        const source = audioContext.createMediaStreamSource(stream);
+                        const processor = audioContext.createScriptProcessor(4096, 1, 1);
+
+                        // Throttle audio sending to avoid overwhelming the API
+                        let lastAudioSendTime = 0;
+                        const audioThrottleMs = 100; // Send audio at most every 100ms (balanced rate)
+
+                        // Audio detection configuration - for logging only, not filtering
+                        const SILENCE_THRESHOLD = 0.005; // Lower threshold for better sensitivity
+                        let silentChunkCount = 0;
+                        let audioChunkCount = 0;
+                        let lastAudioLogTime = 0;
+                        const audioLogInterval = 2000; // Log audio stats every 2 seconds
+
+                        // Expose method to mark first frame as sent
+                        window.screenShare = window.screenShare || {};
+                        window.screenShare.markFirstFrameSent = function () {
+                            state.hasSentFirstVideoFrame = true;
+                        };
+
+                        processor.onaudioprocess = (e) => {
+                            const inputData = e.inputBuffer.getChannelData(0);
+
+                            // Calculate audio level for debugging
+                            let maxAmplitude = 0;
+                            let hasAudio = false;
+                            for (let i = 0; i < inputData.length; i++) {
+                                const amplitude = Math.abs(inputData[i]);
+                                if (amplitude > maxAmplitude) {
+                                    maxAmplitude = amplitude;
+                                }
+                                if (amplitude > SILENCE_THRESHOLD) {
+                                    hasAudio = true;
+                                }
+                            }
+
+                            // Track audio stats (logging removed for performance)
+                            const now = Date.now();
+                            if (now - lastAudioLogTime > audioLogInterval) {
+                                lastAudioLogTime = now;
+                                silentChunkCount = 0;
+                                audioChunkCount = 0;
+                            }
+
+                            // Only send audio if:
+                            // 1. We're connected to WebSocket
+                            // 2. WebSocket is open
+                            // 3. We've received setupComplete (isConnected is true)
+                            // 4. We have a valid session
+                            // 5. We've sent at least one video frame (for multimodal sessions)
+                            if (
+                                state.isConnected &&
+                                state.ws &&
+                                state.ws.readyState === WebSocket.OPEN &&
+                                state.hasSentFirstVideoFrame
+                            ) {
+                                if (now - lastAudioSendTime < audioThrottleMs) {
+                                    return; // Throttle audio sending
+                                }
+
+                                // IMPORTANT: Send ALL audio chunks, even silence
+                                // Filtering silence creates gaps that cause interruptions
+                                // The server-side VAD will handle speech detection
+                                if (!hasAudio) {
+                                    silentChunkCount++;
+                                    // Still send silent chunks to maintain continuous stream
+                                } else {
+                                    audioChunkCount++;
+                                }
+
+                                // Convert Float32Array to Int16Array (PCM format)
+                                // Proper 16-bit signed integer conversion: range -32768 to 32767
+                                const int16Data = new Int16Array(inputData.length);
+                                for (let i = 0; i < inputData.length; i++) {
+                                    // Clamp to [-1, 1] and convert to 16-bit signed integer
+                                    const s = Math.max(-1, Math.min(1, inputData[i]));
+                                    // Convert to 16-bit PCM: multiply by 32767 and round
+                                    int16Data[i] = Math.round(s * 32767);
+                                }
+                                // Convert Int16Array to Uint8Array (little-endian bytes)
+                                const uint8Data = new Uint8Array(int16Data.buffer);
+
+                                // Convert to base64 using robust method that handles large arrays
+                                // Build binary string in chunks to avoid "Maximum call stack size exceeded" errors
+                                // Then encode the entire string as base64
+                                let binaryString = '';
+                                const chunkSize = 8192; // Process in 8KB chunks
+
+                                for (let i = 0; i < uint8Data.length; i += chunkSize) {
+                                    const chunk = uint8Data.slice(i, i + chunkSize);
+                                    // Convert chunk to string - use Array.from to avoid stack overflow
+                                    const chunkArray = Array.from(chunk);
+                                    binaryString += String.fromCharCode.apply(null, chunkArray);
+                                }
+
+                                // Now encode the complete binary string as base64
+                                const base64Audio = btoa(binaryString);
+
+                                // Validate base64 encoding
+                                const base64Regex = /^[A-Za-z0-9+/]*={0,2}$/;
+                                if (!base64Regex.test(base64Audio)) {
+                                    return;
+                                }
+
+                                // Validate audio context sample rate matches expected (log once, not per chunk)
+                                // Removed per-chunk validation logging to improve performance
+
+                                // Send audio chunk to Live API
+                                try {
+                                    lastAudioSendTime = now;
+                                    audioChunkCount++;
+                                    // Removed per-chunk logging to improve performance
+                                    // Stats are logged periodically above
+                                    state.ws.send(
+                                        JSON.stringify({
+                                            type: 'realtime_input',
+                                            data: {
+                                                audio: {
+                                                    data: base64Audio,
+                                                    mimeType: 'audio/pcm;rate=16000',
+                                                },
+                                            },
+                                        })
+                                    );
+                                } catch (error) {
+                                    // Error sending audio chunk
+                                }
+                            } else if (
+                                state.isConnected &&
+                                state.ws &&
+                                state.ws.readyState === WebSocket.OPEN &&
+                                !state.hasSentFirstVideoFrame
+                            ) {
+                                // Audio detected but waiting for video frame
+                            } else if (!state.isConnected) {
+                                // Audio detected but not connected
+                            }
+                        };
+
+                        source.connect(processor);
+                        // Don't connect processor to destination to avoid feedback
+                        // We only need to process the audio, not play it back
+                        processor.connect(audioContext.createMediaStreamDestination());
+                        state.audioProcessor = processor;
+                        state.audioContext = audioContext;
+                    } catch (error) {
+                        // Error starting audio capture
+                    }
+                },
+
+                stop() {
+                    if (state.videoStream) {
+                        state.videoStream.getTracks().forEach((track) => track.stop());
+                        state.videoStream = null;
+                    }
+                    if (state.audioStream) {
+                        state.audioStream.getTracks().forEach((track) => track.stop());
+                        state.audioStream = null;
+                    }
+                    elements.videoElement.srcObject = null;
+                    elements.videoPlaceholder.classList.remove('hidden');
+                    state.isScreenSharingActive = false;
+                    if (state.audioProcessor) {
+                        state.audioProcessor.disconnect();
+                        state.audioProcessor = null;
+                    }
+                    // Reset button text and enable it for starting
+                    elements.startScreenShareBtn.textContent = '🖥️ Start Screen Sharing';
+                    elements.startScreenShareBtn.disabled = false;
+                    elements.connectBtn.disabled = true;
+                },
+            };
+
+            // ============================================================================
+            // Audio Playback
+            // ============================================================================
+            const audioPlayer = {
+                async init() {
+                    try {
+                        state.audioContext = new (window.AudioContext || window.webkitAudioContext)(
+                            {
+                                sampleRate: 24000,
+                            }
+                        );
+                    } catch (error) {
+                        // Error initializing audio context
+                    }
+                },
+
+                async playAudioChunk(base64Data) {
+                    if (!state.audioContext) {
+                        await this.init();
+                    }
+
+                    // Queue the audio chunk to prevent overlapping playback
+                    state.audioQueue.push(base64Data);
+                    
+                    // If not currently playing, start playing the queue
+                    if (!state.isPlayingAudio) {
+                        this.playNextChunk();
+                    }
+                },
+
+                async playNextChunk() {
+                    // If queue is empty, stop playing
+                    if (state.audioQueue.length === 0) {
+                        state.isPlayingAudio = false;
+                        return;
+                    }
+
+                    // If already playing, wait for current chunk to finish
+                    if (state.isPlayingAudio) {
+                        return;
+                    }
+
+                    state.isPlayingAudio = true;
+                    const base64Data = state.audioQueue.shift();
+
+                    try {
+                        // Live API sends audio as base64-encoded PCM (24kHz, 16-bit, mono)
+                        const binaryString = atob(base64Data);
+                        const bytes = new Uint8Array(binaryString.length);
+                        for (let i = 0; i < binaryString.length; i++) {
+                            bytes[i] = binaryString.charCodeAt(i);
+                        }
+
+                        // Convert to Int16Array (16-bit PCM)
+                        const samples = new Int16Array(bytes.buffer);
+
+                        // Convert to Float32Array for Web Audio API (normalized to -1 to 1)
+                        const floatSamples = new Float32Array(samples.length);
+                        for (let i = 0; i < samples.length; i++) {
+                            floatSamples[i] = samples[i] / 32768.0;
+                        }
+
+                        // Create audio buffer (24kHz sample rate for output)
+                        const audioBuffer = state.audioContext.createBuffer(
+                            1, // mono
+                            floatSamples.length,
+                            24000 // 24kHz output sample rate
+                        );
+
+                        // Copy samples to buffer
+                        audioBuffer.getChannelData(0).set(floatSamples);
+
+                        // Play the audio
+                        const source = state.audioContext.createBufferSource();
+                        source.buffer = audioBuffer;
+                        source.connect(state.audioContext.destination);
+                        
+                        // Store the current source so we can stop it if needed
+                        state.currentAudioSource = source;
+                        
+                        // When this chunk finishes, play the next one
+                        source.onended = () => {
+                            state.isPlayingAudio = false;
+                            state.currentAudioSource = null;
+                            this.playNextChunk();
+                        };
+                        
+                        source.start();
+                    } catch (error) {
+                        // Error playing audio - continue with next chunk
+                        state.isPlayingAudio = false;
+                        this.playNextChunk();
+                    }
+                },
+
+                clearAudioQueue() {
+                    // Stop currently playing audio if any
+                    if (state.currentAudioSource) {
+                        try {
+                            state.currentAudioSource.stop();
+                        } catch (error) {
+                            // Source may have already finished
+                        }
+                        state.currentAudioSource = null;
+                    }
+                    // Clear the queue
+                    state.audioQueue = [];
+                    state.isPlayingAudio = false;
+                },
+            };
+
+            // ============================================================================
+            // WebSocket Connection
+            // ============================================================================
+            const wsConnection = {
+                connect() {
+                    utils.updateStatus('Connecting...', 'connecting');
+                    utils.hideError();
+
+                    const ws = new WebSocket(WS_URL);
+                    state.ws = ws;
+
+                    ws.onopen = () => {
+                        utils.updateStatus('Connecting to Live API...', 'connecting');
+                        elements.connectBtn.disabled = true;
+                        elements.disconnectBtn.disabled = false;
+
+                        // Send connect message to initialize Live API
+                        ws.send(
+                            JSON.stringify({
+                                type: 'connect',
+                                systemInstruction:
+                                    'You are a helpful AI assistant. When you see content on the shared screen, describe it in detail and answer questions about it in a friendly, conversational way. Be engaging and helpful.',
+                            })
+                        );
+
+                        // Don't start frame/audio capture yet - wait for Live API connection
+                    };
+
+                    ws.onmessage = (event) => {
+                        try {
+                            const message = JSON.parse(event.data);
+
+                            if (message.type === 'connected') {
+                                utils.addMessage('Live API connection established.', 'system');
+                                // Don't send data yet - wait for setupComplete
+                                // The setupComplete handler will send the initial frame and start streaming
+                            } else if (message.type === 'live_message') {
+                                wsConnection.handleLiveMessage(message.data);
+                            } else if (message.type === 'error') {
+                                utils.showError(message.message);
+                                utils.addMessage(`Error: ${message.message}`, 'system');
+                            } else if (message.type === 'closed') {
+                                utils.addMessage('Connection closed.', 'system');
+                                wsConnection.disconnect();
+                            }
+                        } catch (error) {
+                            // Error parsing WebSocket message
+                        }
+                    };
+
+                    ws.onerror = (error) => {
+                        utils.showError('WebSocket connection error');
+                        utils.updateStatus('Connection Error', 'disconnected');
+                    };
+
+                    ws.onclose = (event) => {
+                        utils.updateStatus('Disconnected', 'disconnected');
+                        elements.connectBtn.disabled = false;
+                        elements.disconnectBtn.disabled = true;
+                        state.isConnected = false;
+                        wsConnection.stopFrameCapture();
+                    };
+                },
+
+                handleLiveMessage(liveMessage) {
+                    // Reduced logging for better performance
+                    // Handle different types of Live API messages
+                    // Check for direct data property (audio chunks)
+                    if (liveMessage.data) {
+                        audioPlayer.playAudioChunk(liveMessage.data);
+                    }
+
+                    // Handle serverContent messages
+                    if (liveMessage.serverContent) {
+                        if (liveMessage.serverContent.modelTurn) {
+                            const parts = liveMessage.serverContent.modelTurn.parts || [];
+                            parts.forEach((part, index) => {
+                                if (part.text) {
+                                    utils.addMessage(part.text, 'assistant');
+                                }
+                                if (part.inlineData && part.inlineData.data) {
+                                    // Audio data - play it
+                                    audioPlayer.playAudioChunk(part.inlineData.data);
+                                }
+                            });
+                        }
+
+                        if (liveMessage.serverContent.interrupted) {
+                            utils.addMessage('(Interrupted)', 'system');
+                            // Clear audio queue when interrupted to prevent overlapping sounds
+                            audioPlayer.clearAudioQueue();
+                        }
+                    }
+
+                    // Handle GoAway message - session is about to terminate
+                    if (liveMessage.goAway) {
+                        const timeLeft = liveMessage.goAway.time_left;
+                        utils.addMessage(
+                            `⚠️ Session will close in ${timeLeft} seconds. Consider reconnecting.`,
+                            'system'
+                        );
+                    }
+
+                    // Handle output transcription (text transcription of audio responses)
+                    if (liveMessage.outputTranscription) {
+                        if (liveMessage.outputTranscription.text) {
+                            utils.addMessage(liveMessage.outputTranscription.text, 'assistant');
+                        }
+                    }
+
+                    // Handle setupComplete - session is ready, start sending media
+                    if (liveMessage.setupComplete) {
+                        // Mark as connected when setup is complete
+                        if (!state.isConnected) {
+                            state.isConnected = true;
+                            utils.updateStatus('Connected', 'connected');
+                            utils.addMessage(
+                                'AI is ready! Share your screen and ask questions about what you see.',
+                                'system'
+                            );
+
+                            // Wait longer before starting to send data to ensure session is fully ready
+                            // The Live API needs time to process setupComplete
+                            setTimeout(() => {
+                                // Check connection is still open before sending
+                                if (
+                                    !state.ws ||
+                                    state.ws.readyState !== WebSocket.OPEN ||
+                                    !state.isConnected
+                                ) {
+                                    return;
+                                }
+
+                                // Send initial video frame
+                                const initialFrame = utils.captureFrame();
+                                if (initialFrame) {
+                                    // Validate base64 format
+                                    const base64Regex = /^[A-Za-z0-9+/]*={0,2}$/;
+                                    if (!base64Regex.test(initialFrame)) {
+                                        return;
+                                    }
+
+                                    try {
+                                        state.ws.send(
+                                            JSON.stringify({
+                                                type: 'realtime_input',
+                                                data: {
+                                                    video: {
+                                                        data: initialFrame,
+                                                        mimeType: 'image/jpeg',
+                                                    },
+                                                },
+                                            })
+                                        );
+
+                                        // Mark that we've sent the first video frame (enables audio sending)
+                                        if (window.screenShare && window.screenShare.markFirstFrameSent) {
+                                            window.screenShare.markFirstFrameSent();
+                                        }
+                                    } catch (error) {
+                                        // Error sending initial frame
+                                    }
+                    } else {
+                                }
+
+                                // Start continuous frame capture after a longer delay
+                                // Give the API more time to process the initial frame and establish the session
+                                setTimeout(() => {
+                                    // Double-check connection before starting
+                                    if (
+                                        state.isConnected &&
+                                        state.ws &&
+                                        state.ws.readyState === WebSocket.OPEN
+                                    ) {
+                                        wsConnection.startFrameCapture();
+                                    }
+                                }, 3000); // Wait 3 seconds before starting continuous capture to ensure API is ready
+                            }, 1500); // Wait 1.5 seconds after setupComplete before first frame
+                        }
+                    }
+                },
+
+                startFrameCapture() {
+                    if (state.frameCaptureInterval) {
+                        clearInterval(state.frameCaptureInterval);
+                    }
+
+                    // According to Vertex AI Live API docs: Video should be sent at 1 FPS (1 frame per second)
+                    const frameInterval = 1000; // 1 second = 1 FPS as per API specification
+
+                    state.frameCaptureInterval = setInterval(() => {
+                        if (
+                            state.isConnected &&
+                            state.ws &&
+                            state.ws.readyState === WebSocket.OPEN
+                        ) {
+                            const frameData = utils.captureFrame();
+                            if (frameData) {
+                                // Validate base64 format
+                                const base64Regex = /^[A-Za-z0-9+/]*={0,2}$/;
+                                if (!base64Regex.test(frameData)) {
+                                    return;
+                                }
+
+                                try {
+                                    state.ws.send(
+                                        JSON.stringify({
+                                            type: 'realtime_input',
+                                            data: {
+                                                video: {
+                                                    data: frameData,
+                                                    mimeType: 'image/jpeg',
+                                                },
+                                            },
+                                        })
+                                    );
+
+                                    // Mark that we've sent at least one video frame
+                                    if (
+                                        !state.hasSentFirstVideoFrame &&
+                                        window.screenShare &&
+                                        window.screenShare.markFirstFrameSent
+                                    ) {
+                                        window.screenShare.markFirstFrameSent();
+                                    }
+                                } catch (error) {
+                                    // Error sending video frame
+                                }
+                            }
+                        }
+                    }, frameInterval);
+                },
+
+                stopFrameCapture() {
+                    if (state.frameCaptureInterval) {
+                        clearInterval(state.frameCaptureInterval);
+                        state.frameCaptureInterval = null;
+                    }
+                },
+
+                disconnect() {
+                    if (state.ws) {
+                        state.ws.close();
+                        state.ws = null;
+                    }
+                    wsConnection.stopFrameCapture();
+                    // Clear audio queue when disconnecting
+                    audioPlayer.clearAudioQueue();
+                    state.isConnected = false;
+                },
+            };
+
+            // ============================================================================
+            // Event Handlers
+            // ============================================================================
+            elements.startScreenShareBtn.addEventListener('click', () => {
+                if (state.isScreenSharingActive) {
+                    screenShare.stop();
+                } else {
+                    screenShare.start();
+                }
+            });
+            elements.connectBtn.addEventListener('click', wsConnection.connect);
+            elements.disconnectBtn.addEventListener('click', () => {
+                wsConnection.disconnect();
+                screenShare.stop();
+            });
+
+            // Initialize audio player
+            audioPlayer.init();
+
+            // Cleanup on page unload
+            window.addEventListener('beforeunload', () => {
+                screenShare.stop();
+                wsConnection.disconnect();
+            });
+        </script>
+    </body>
+</html>

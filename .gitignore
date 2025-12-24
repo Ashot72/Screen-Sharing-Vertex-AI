@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.log
+.env
+.DS_Store
+*-key.json
+*service-account*.json
+*.json
+!package.json
+!package-lock.json
+!tsconfig.json
+!.vscode/settings.json
+
+
